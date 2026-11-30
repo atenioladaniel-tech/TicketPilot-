@@ -1,0 +1,14 @@
+
+CANCELLATION POLICY
+
+1. Customers may request order cancellation before the order is dispatched.
+
+2. Once an order has been dispatched, cancellation cannot be guaranteed.
+
+3. Customers must provide their order ID when requesting cancellation.
+
+4. Cancellation requests must be checked against the order status before approval.
+
+5. If payment has already been made, any refund resulting from an approved cancellation must follow the refund policy.
+
+6. The agent must not promise cancellation until the order status has been verified.

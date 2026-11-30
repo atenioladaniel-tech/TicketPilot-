@@ -135,3 +135,40 @@ Through this project, I practised:
 Built by **Ateniola Daniel Ekundayo** as part of the SkillMe AI Engineer Virtual Internship – Week 2.
 
 **Project:** TicketPilot – Multi-Tool Support Ticket Triage Agent.
+
+
+
+## Week 3: RAG for Policy-Grounded Replies
+
+### Overview
+TicketPilot now uses Retrieval-Augmented Generation (RAG) to provide customer support replies grounded in company policy documents.
+
+### Features Implemented
+- Created five policy documents covering refunds, shipping, returns, cancellations and escalations.
+- Loaded and processed policy documents for retrieval.
+- Generated and cached document embeddings.
+- Implemented policy search using similarity scores.
+- Added a similarity threshold of 0.65 to filter weak matches.
+- Integrated policy retrieval into the TicketPilot agent's tool-calling workflow.
+- Added safe fallback responses when policy information cannot be confirmed.
+- Added policy source citations to drafted replies.
+- Reused cached embeddings to avoid unnecessary regeneration.
+
+### Testing
+- Tested retrieval for refund-related questions.
+- Tested retrieval for unsupported questions about customer support working hours.
+- Confirmed that unsupported policy questions receive a safe fallback response.
+- Verified embedding cache reuse.
+- Tested policy relevance using similarity scores.
+
+### Safety
+TicketPilot must not invent company policies, promise unverified refunds or delivery dates, or confirm exceptions without appropriate support review.
+
+When sufficient policy evidence is unavailable, the agent should state that it cannot confirm the information and direct the customer to human support.
+
+### Project Structure
+- `main.py` - Main TicketPilot agent.
+- `policy_search.py` - Policy retrieval and embedding cache.
+- `policy_docs/` - Company policy documents.
+- `embedding_cache.json` - Cached document embeddings.
+- `test_rag.py` - Local RAG testing.

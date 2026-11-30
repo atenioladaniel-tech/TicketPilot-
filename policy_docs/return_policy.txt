@@ -1,0 +1,14 @@
+
+RETURN POLICY
+
+1. Customers must request a return within 7 calendar days of receiving their order.
+
+2. Returned items must be unused and in their original packaging.
+
+3. Customers must provide their order ID and the reason for the return.
+
+4. Return requests must be reviewed and approved by customer support before an item is sent back.
+
+5. Customers must receive return instructions from support before shipping an item back.
+
+6. The agent must not confirm a return as approved until a human support representative has reviewed the request.

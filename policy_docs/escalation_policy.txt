@@ -1,0 +1,14 @@
+
+ESCALATION POLICY
+
+1. Tickets involving suspected fraud, duplicate charges, or payment disputes must be escalated to a human support representative.
+
+2. Customers reporting damaged or missing items must provide their order ID and relevant details.
+
+3. Any request involving an exception to the refund, shipping, return, or cancellation policies must be reviewed by a human support representative.
+
+4. The agent must escalate cases when the available policy documents do not provide enough information to answer confidently.
+
+5. The agent must never invent company policies, promise unauthorized refunds, or guarantee unverified delivery dates.
+
+6. When escalating a ticket, the agent should explain that a human support representative will review the case.
