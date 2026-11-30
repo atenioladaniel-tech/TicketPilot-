@@ -1,53 +1,137 @@
 
-# TicketPilot – Support Ticket Triage Agent
+# TicketPilot – Multi-Tool Support Ticket Triage Agent
 
-## Overview
-TicketPilot is a simple AI-powered customer support agent that helps customers check their order delivery status using natural language.
+TicketPilot is a Python-based AI customer support triage agent built with Google's Gemini API.
+
+It reads customer support tickets, identifies their categories, gathers relevant information using Python tools, and generates short, helpful customer replies.
+
+## Project Overview
+
+This project extends a single-tool AI agent into a multi-tool agent capable of making multiple tool calls before producing a final response.
 
 ## Features
-- Answers customer questions about orders.
-- Uses Gemini AI function calling.
-- Retrieves order information from a mock Python database.
-- Provides order status and delivery dates.
-- Handles unknown order IDs with an "Order not found" response.
+
+- Processes 12 sample customer support tickets.
+- Automatically classifies support tickets.
+- Retrieves customer order information.
+- Checks preliminary refund eligibility.
+- Uses multiple tools when necessary.
+- Generates customer support reply drafts.
+- Includes a maximum tool-call limit to prevent endless loops.
+- Uses a system prompt to guide agent behaviour and accuracy.
+
+## Available Tools
+
+### 1. lookup_order_status()
+Retrieves order information using an order ID.
+
+### 2. classify_ticket_category()
+Classifies tickets into:
+- Billing
+- Shipping
+- Bug
+- Other
+
+### 3. check_refund_eligibility()
+Checks preliminary refund eligibility based on the order status.
+
+Refund eligibility does not mean a refund has been approved or processed.
+
+## How the Agent Works
+
+1. Loads customer support tickets from `tickets.json`.
+2. Sends each ticket to Gemini.
+3. Gemini analyses the ticket and requests relevant tools.
+4. Python executes the requested tools.
+5. Tool results are returned to Gemini.
+6. Gemini can request additional tools when necessary.
+7. The agent continues until Gemini produces a final response or the safety limit is reached.
+8. The program prints the suggested category, tools called, and drafted reply.
+
+## Safety Mechanism
+
+TicketPilot uses a maximum of five tool-call rounds per ticket.
+
+This prevents the agent from continuing indefinitely when repeated tool calls occur.
+
+A safety-cap verification test simulates repeated tool requests to demonstrate that the loop stops at the configured limit.
 
 ## Technologies Used
-- Python
+
+- Python 3
 - Google Gemini API
 - Google GenAI SDK
-- Python-dotenv
+- python-dotenv
+- JSON
 
-## How It Works
-1. A customer enters an order-related question.
-2. Gemini interprets the question.
-3. Gemini decides when to call the Python lookup function.
-4. Python searches the mock order database.
-5. The result is returned to Gemini.
-6. Gemini generates a customer-friendly response.
+## Project Structure
 
-## Setup Instructions
+```text
+TicketPilot/
+│
+├── main.py
+├── tickets.json
+├── README.md
+├── .env
+└── .gitignore
+```
 
-1. Install Python.
-2. Install the required packages:
+## Installation and Setup
 
-   `pip install google-genai python-dotenv`
+1. Clone the repository.
 
-3. Create a `.env` file in the project folder.
-4. Add your Gemini API key:
+```bash
+git clone https://github.com/atenioladaniel-tech/TicketPilot-
+```
 
-   `GEMINI_API_KEY=your_api_key_here`
+2. Navigate into the project folder.
 
-5. Run the application:
+3. Install the dependencies.
 
-   `python main.py`
+```bash
+pip install google-genai python-dotenv
+```
+
+4. Create a `.env` file and add your Gemini API key.
+
+```env
+GEMINI_API_KEY=your_api_key_here
+```
+
+Never share or upload your API key.
+
+5. Run the agent.
+
+```bash
+python main.py
+```
 
 ## Testing
-- Known order IDs return their correct order information.
-- Unknown order IDs return "Order not found."
-- Gemini uses function calling to retrieve order information.
 
-## Security
-The API key is stored in a local `.env` file and excluded from Git using `.gitignore`.
+The sample dataset contains 12 fictional support tickets.
 
-## Project
-TicketPilot – Week 1 AI Engineer Technical Internship.
+The program reports:
+- Number of tickets processed.
+- Total tool calls.
+- Suggested category for each ticket.
+- Tools called for each ticket.
+- Drafted customer replies.
+- Safety-cap test result.
+
+## Learning Outcomes
+
+Through this project, I practised:
+
+- Building multi-tool AI agents.
+- Connecting an LLM to Python functions.
+- Implementing multi-turn tool-calling loops.
+- Designing system prompts and tool descriptions.
+- Handling tool responses.
+- Implementing basic agent safety limits.
+- Testing and improving AI agent behaviour.
+
+## Developer
+
+Built by **Ateniola Daniel Ekundayo** as part of the SkillMe AI Engineer Virtual Internship – Week 2.
+
+**Project:** TicketPilot – Multi-Tool Support Ticket Triage Agent.

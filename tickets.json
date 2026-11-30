@@ -1,0 +1,87 @@
+
+[
+  {
+    "id": "T001",
+    "subject": "Where is my order?",
+    "body": "Hello, I ordered last week and my package has not arrived. Please check my delivery.",
+    "customer_email": "john@example.com",
+    "order_id": "A123"
+  },
+  {
+    "id": "T002",
+    "subject": "Request for refund",
+    "body": "My order was cancelled but I have not received my money back. Can I get a refund?",
+    "customer_email": "sarah@example.com",
+    "order_id": "A126"
+  },
+  {
+    "id": "T003",
+    "subject": "Payment charged twice",
+    "body": "I was charged twice for one purchase. Please help me resolve this billing issue.",
+    "customer_email": "mary@example.com",
+    "order_id": "A124"
+  },
+  {
+    "id": "T004",
+    "subject": "App keeps crashing",
+    "body": "The application crashes whenever I try to open my order history.",
+    "customer_email": "peter@example.com",
+    "order_id": ""
+  },
+  {
+    "id": "T005",
+    "subject": "Delivery delay",
+    "body": "My package is still in transit. I expected it yesterday. Please check the shipping status.",
+    "customer_email": "peter@example.com",
+    "order_id": "A127"
+  },
+  {
+    "id": "T006",
+    "subject": "Refund for delivered order",
+    "body": "My order was delivered but the product was damaged. I want to know if I qualify for a refund.",
+    "customer_email": "mary@example.com",
+    "order_id": "A124"
+  },
+  {
+    "id": "T007",
+    "subject": "Wrong password error",
+    "body": "I cannot log into my account even though my password is correct. The website shows an error.",
+    "customer_email": "david@example.com",
+    "order_id": ""
+  },
+  {
+    "id": "T008",
+    "subject": "Order confirmation",
+    "body": "I placed an order but have not received a confirmation email. Please help.",
+    "customer_email": "john@example.com",
+    "order_id": "A125"
+  },
+  {
+    "id": "T009",
+    "subject": "Change delivery address",
+    "body": "I entered the wrong delivery address. Can I change it before my package ships?",
+    "customer_email": "david@example.com",
+    "order_id": "A125"
+  },
+  {
+    "id": "T010",
+    "subject": "Unexpected charge",
+    "body": "There is an unfamiliar charge on my account. I need an explanation.",
+    "customer_email": "sarah@example.com",
+    "order_id": ""
+  },
+  {
+    "id": "T011",
+    "subject": "Order not received",
+    "body": "The tracking says delivered but I have not received my package. I need help.",
+    "customer_email": "peter@example.com",
+    "order_id": "A124"
+  },
+  {
+    "id": "T012",
+    "subject": "General enquiry",
+    "body": "I would like to know your customer support working hours.",
+    "customer_email": "customer@example.com",
+    "order_id": ""
+  }
+]
