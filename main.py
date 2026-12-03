@@ -20,10 +20,9 @@ if not api_key:
 
 client = genai.Client(api_key=api_key)
 
-MODEL = "gemini-3.5-flash-lite"
+MODEL = "gemini-3.1-flash-lite"
 MAX_TOOL_ROUNDS = 5
 MIN_POLICY_SCORE = 0.65
-
 
 # ==========================================
 # 2. SAMPLE ORDER DATABASE
