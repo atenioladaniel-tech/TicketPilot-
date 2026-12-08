@@ -1,174 +1,216 @@
 
-# TicketPilot – Multi-Tool Support Ticket Triage Agent
+# TicketPilot - AI Customer Support Triage Agent
 
-TicketPilot is a Python-based AI customer support triage agent built with Google's Gemini API.
+TicketPilot is a Python-based AI customer support triage agent powered by Google's Gemini API.
 
-It reads customer support tickets, identifies their categories, gathers relevant information using Python tools, and generates short, helpful customer replies.
+It processes customer support tickets, classifies issues, retrieves order information, checks preliminary refund eligibility, and uses Retrieval-Augmented Generation (RAG) to provide policy-grounded customer support replies.
+
+Built as part of the SkillMe AI Engineer Virtual Internship.
 
 ## Project Overview
 
-This project extends a single-tool AI agent into a multi-tool agent capable of making multiple tool calls before producing a final response.
+TicketPilot demonstrates the development of an AI agent that can use multiple Python tools, retrieve relevant company policy information, and generate helpful customer support replies.
+
+The project includes:
+- Multi-tool AI agent functionality.
+- Automated ticket classification.
+- Order status lookup.
+- Preliminary refund eligibility checks.
+- Retrieval-Augmented Generation (RAG).
+- Policy-grounded responses.
+- Safe fallback responses.
+- Tool-call safety limits.
 
 ## Features
 
+### Multi-Tool Agent
 - Processes 12 sample customer support tickets.
-- Automatically classifies support tickets.
+- Classifies tickets into relevant categories.
 - Retrieves customer order information.
 - Checks preliminary refund eligibility.
-- Uses multiple tools when necessary.
+- Executes multiple tool calls when necessary.
 - Generates customer support reply drafts.
-- Includes a maximum tool-call limit to prevent endless loops.
-- Uses a system prompt to guide agent behaviour and accuracy.
+
+### Retrieval-Augmented Generation (RAG)
+- Loads five company policy documents.
+- Generates document embeddings.
+- Stores embeddings in a local cache.
+- Retrieves relevant policy information using similarity scores.
+- Filters weak retrieval matches using a similarity threshold of 0.65.
+- Provides policy source references.
+- Prevents unsupported policy claims.
+
+### Safety and Reliability
+- Maximum of five tool-call rounds.
+- Safety-cap verification.
+- Retry handling for temporary Gemini API errors.
+- Safe fallback when policy information cannot be confirmed.
+- Escalation to human support when appropriate.
 
 ## Available Tools
 
 ### 1. lookup_order_status()
-Retrieves order information using an order ID.
+Retrieves customer order information using an order ID.
 
 ### 2. classify_ticket_category()
-Classifies tickets into:
+Classifies support tickets into:
 - Billing
 - Shipping
 - Bug
 - Other
 
 ### 3. check_refund_eligibility()
-Checks preliminary refund eligibility based on the order status.
+Checks preliminary refund eligibility based on order information.
 
 Refund eligibility does not mean a refund has been approved or processed.
 
-## How the Agent Works
+### 4. search_policy_docs()
+Searches company policy documents and retrieves relevant information using semantic similarity.
 
-1. Loads customer support tickets from `tickets.json`.
-2. Sends each ticket to Gemini.
-3. Gemini analyses the ticket and requests relevant tools.
-4. Python executes the requested tools.
-5. Tool results are returned to Gemini.
-6. Gemini can request additional tools when necessary.
-7. The agent continues until Gemini produces a final response or the safety limit is reached.
-8. The program prints the suggested category, tools called, and drafted reply.
+## How RAG Works
+
+1. Loads company policy documents.
+2. Splits policy content into smaller chunks.
+3. Generates embeddings for the document chunks.
+4. Saves embeddings in a local cache.
+5. Converts customer questions into embeddings.
+6. Compares question embeddings with policy embeddings.
+7. Retrieves the most relevant policy information.
+8. Filters results using a similarity threshold.
+9. Provides relevant policy context to the AI agent.
+10. Generates a response grounded in the retrieved information.
+
+If sufficient policy evidence is unavailable, TicketPilot provides a safe cannot-confirm response instead of inventing information.
+
+## Policy Documents
+
+The system uses five company policy documents:
+
+- refund_policy.txt
+- return_policy.txt
+- shipping_policy.txt
+- cancellation_policy.txt
+- escalation_policy.txt
+
+These documents provide the knowledge base used by the RAG retrieval system.
 
 ## Safety Mechanism
 
 TicketPilot uses a maximum of five tool-call rounds per ticket.
 
-This prevents the agent from continuing indefinitely when repeated tool calls occur.
+This prevents endless tool-calling loops.
 
-A safety-cap verification test simulates repeated tool requests to demonstrate that the loop stops at the configured limit.
+A safety-cap verification test simulates repeated tool requests and confirms that processing stops when the configured maximum is reached.
+
+For policy-related questions, the agent must not invent company policies, promise unverified refunds, or make unsupported claims.
+
+When sufficient evidence is unavailable, it directs the customer to human support.
 
 ## Technologies Used
 
 - Python 3
 - Google Gemini API
 - Google GenAI SDK
+- Google Embedding API
 - python-dotenv
 - JSON
+- Retrieval-Augmented Generation
+- Semantic Search
 
 ## Project Structure
 
-```text
 TicketPilot/
-│
 ├── main.py
+├── policy_search.py
+├── test_rag.py
+├── test_gemini.py
 ├── tickets.json
+├── embedding_cache.json
+├── output.txt
 ├── README.md
 ├── .env
-└── .gitignore
-```
+├── .gitignore
+└── policy_docs/
+    ├── refund_policy.txt
+    ├── return_policy.txt
+    ├── shipping_policy.txt
+    ├── cancellation_policy.txt
+    └── escalation_policy.txt
+
+Note: .env contains the private API key and must not be uploaded to GitHub. The embedding cache is generated locally and can be rebuilt when necessary.
 
 ## Installation and Setup
 
-1. Clone the repository.
+### 1. Clone the Repository
 
-```bash
 git clone https://github.com/atenioladaniel-tech/TicketPilot-
-```
 
-2. Navigate into the project folder.
+### 2. Navigate into the Project Folder
 
-3. Install the dependencies.
+cd TicketPilot-
 
-```bash
+### 3. Install Dependencies
+
 pip install google-genai python-dotenv
-```
 
-4. Create a `.env` file and add your Gemini API key.
+### 4. Configure the API Key
 
-```env
+Create a .env file in the project folder.
+
+Add:
+
 GEMINI_API_KEY=your_api_key_here
-```
 
-Never share or upload your API key.
+Never upload or share your actual API key.
 
-5. Run the agent.
+### 5. Run TicketPilot
 
-```bash
 python main.py
-```
 
-## Testing
+### 6. Run the RAG Tests
 
-The sample dataset contains 12 fictional support tickets.
+python test_rag.py
 
-The program reports:
-- Number of tickets processed.
-- Total tool calls.
-- Suggested category for each ticket.
-- Tools called for each ticket.
-- Drafted customer replies.
-- Safety-cap test result.
+The RAG tests check policy retrieval, similarity scores, and safe fallback responses for unsupported questions.
+
+## Testing and Verification
+
+TicketPilot was tested using 12 fictional customer support tickets.
+
+Verification includes:
+
+- Multi-tool execution.
+- Policy document loading.
+- Embedding generation and cache reuse.
+- Refund policy retrieval.
+- Unsupported policy question handling.
+- Similarity-score filtering.
+- Policy source retrieval.
+- Safety-cap verification.
+
+The safety-cap test confirms that the agent stops when the maximum of five tool-call rounds is reached.
 
 ## Learning Outcomes
 
 Through this project, I practised:
 
 - Building multi-tool AI agents.
-- Connecting an LLM to Python functions.
-- Implementing multi-turn tool-calling loops.
-- Designing system prompts and tool descriptions.
-- Handling tool responses.
-- Implementing basic agent safety limits.
-- Testing and improving AI agent behaviour.
+- Connecting LLMs to Python functions.
+- Implementing multi-turn tool-calling workflows.
+- Building a basic RAG pipeline.
+- Generating and caching embeddings.
+- Implementing semantic search.
+- Grounding AI responses in retrieved documents.
+- Designing safe fallback responses.
+- Testing AI agent behaviour.
+- Handling temporary API errors.
 
 ## Developer
 
-Built by **Ateniola Daniel Ekundayo** as part of the SkillMe AI Engineer Virtual Internship – Week 2.
+Built by Ateniola Daniel Ekundayo.
 
-**Project:** TicketPilot – Multi-Tool Support Ticket Triage Agent.
+Programme: SkillMe AI Engineer Virtual Internship.
 
+Project: TicketPilot - AI Customer Support Triage Agent.
 
-
-## Week 3: RAG for Policy-Grounded Replies
-
-### Overview
-TicketPilot now uses Retrieval-Augmented Generation (RAG) to provide customer support replies grounded in company policy documents.
-
-### Features Implemented
-- Created five policy documents covering refunds, shipping, returns, cancellations and escalations.
-- Loaded and processed policy documents for retrieval.
-- Generated and cached document embeddings.
-- Implemented policy search using similarity scores.
-- Added a similarity threshold of 0.65 to filter weak matches.
-- Integrated policy retrieval into the TicketPilot agent's tool-calling workflow.
-- Added safe fallback responses when policy information cannot be confirmed.
-- Added policy source citations to drafted replies.
-- Reused cached embeddings to avoid unnecessary regeneration.
-
-### Testing
-- Tested retrieval for refund-related questions.
-- Tested retrieval for unsupported questions about customer support working hours.
-- Confirmed that unsupported policy questions receive a safe fallback response.
-- Verified embedding cache reuse.
-- Tested policy relevance using similarity scores.
-
-### Safety
-TicketPilot must not invent company policies, promise unverified refunds or delivery dates, or confirm exceptions without appropriate support review.
-
-When sufficient policy evidence is unavailable, the agent should state that it cannot confirm the information and direct the customer to human support.
-
-### Project Structure
-- `main.py` - Main TicketPilot agent.
-- `policy_search.py` - Policy retrieval and embedding cache.
-- `policy_docs/` - Company policy documents.
-- `embedding_cache.json` - Cached document embeddings.
-- `test_rag.py` - Local RAG testing.
+Completed Modules: Week 2 - Multi-Tool Triage Agent; Week 3 - RAG for Policy-Grounded Replies.

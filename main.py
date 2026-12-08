@@ -1,11 +1,12 @@
+
 import os
 import json
+import time
 
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from policy_search import search_policy_docs
-
 
 # ==========================================
 # 1. ENVIRONMENT AND GEMINI CONNECTION
@@ -56,25 +57,21 @@ orders = {
     }
 }
 
-
 # ==========================================
 # 3. TOOL ONE: ORDER LOOKUP
 # ==========================================
 
 def lookup_order_status(order_id: str):
-
     if order_id in orders:
         return orders[order_id]
 
     return {"error": "Order not found."}
-
 
 # ==========================================
 # 4. TOOL TWO: TICKET CLASSIFICATION
 # ==========================================
 
 def classify_ticket_category(text: str):
-
     text = text.lower()
 
     keywords = {
@@ -98,13 +95,11 @@ def classify_ticket_category(text: str):
 
     return "other"
 
-
 # ==========================================
 # 5. TOOL THREE: REFUND ELIGIBILITY
 # ==========================================
 
 def check_refund_eligibility(order_id: str):
-
     if order_id not in orders:
         return {
             "eligible": False,
@@ -130,13 +125,11 @@ def check_refund_eligibility(order_id: str):
         "reason": f"Order status is {status}. Further review required."
     }
 
-
 # ==========================================
 # 6. TOOL FOUR: POLICY DOCUMENT RETRIEVAL
 # ==========================================
 
 def retrieve_policy_context(query: str, top_k: int = 3):
-
     results = search_policy_docs(query, top_k=top_k)
 
     if not results:
@@ -164,7 +157,6 @@ def retrieve_policy_context(query: str, top_k: int = 3):
         "results": relevant_results
     }
 
-
 # ==========================================
 # 7. GEMINI TOOL DECLARATIONS
 # ==========================================
@@ -184,7 +176,6 @@ lookup_order_tool = {
     }
 }
 
-
 classify_ticket_tool = {
     "name": "classify_ticket_category",
     "description": "Classify ticket text into billing, shipping, bug or other.",
@@ -200,7 +191,6 @@ classify_ticket_tool = {
     }
 }
 
-
 refund_eligibility_tool = {
     "name": "check_refund_eligibility",
     "description": "Check preliminary refund eligibility using an order ID.",
@@ -215,7 +205,6 @@ refund_eligibility_tool = {
         "required": ["order_id"]
     }
 }
-
 
 search_policy_tool = {
     "name": "search_policy_docs",
@@ -240,7 +229,6 @@ search_policy_tool = {
     }
 }
 
-
 # ==========================================
 # 8. AVAILABLE TOOLS
 # ==========================================
@@ -256,7 +244,6 @@ tools = [
     }
 ]
 
-
 # ==========================================
 # 9. TOOL REGISTRY
 # ==========================================
@@ -267,7 +254,6 @@ available_functions = {
     "check_refund_eligibility": check_refund_eligibility,
     "search_policy_docs": retrieve_policy_context
 }
-
 
 # ==========================================
 # 10. AGENT SYSTEM PROMPT
@@ -319,7 +305,6 @@ SAFETY AND ACCURACY:
 Keep replies concise, professional, empathetic and accurate.
 """
 
-
 # ==========================================
 # 11. MULTI-ROUND AGENT
 # ==========================================
@@ -360,21 +345,53 @@ def process_ticket(ticket, simulate_safety_cap=False):
             tools_called.append("classify_ticket_category")
             continue
 
-        try:
-            response = client.models.generate_content(
-                model=MODEL,
-                contents=conversation,
-                config=types.GenerateContentConfig(
-                    system_instruction=SYSTEM_PROMPT,
-                    tools=tools
-                )
-            )
+        # Retry temporary Gemini API errors
+        response = None
 
-        except Exception as error:
-            print("GEMINI API ERROR:", error)
-            final_reply = (
-                "Unable to process this ticket because of an API error."
-            )
+        for attempt in range(3):
+
+            try:
+                response = client.models.generate_content(
+                    model=MODEL,
+                    contents=conversation,
+                    config=types.GenerateContentConfig(
+                        system_instruction=SYSTEM_PROMPT,
+                        tools=tools
+                    )
+                )
+                break
+
+            except Exception as error:
+
+                error_text = str(error).lower()
+
+                retryable = any(
+                    code in error_text
+                    for code in ["503", "500", "502", "504"]
+                )
+
+                if retryable and attempt < 2:
+
+                    wait_time = 2 ** (attempt + 1)
+
+                    print(
+                        f"Temporary Gemini error. "
+                        f"Retrying in {wait_time} seconds..."
+                    )
+
+                    time.sleep(wait_time)
+
+                else:
+
+                    print("GEMINI API ERROR:", error)
+
+                    final_reply = (
+                        "Unable to process this ticket "
+                        "because of an API error."
+                    )
+                    break
+
+        if response is None:
             break
 
         function_calls = response.function_calls
@@ -467,7 +484,6 @@ def process_ticket(ticket, simulate_safety_cap=False):
         "reply": final_reply
     }
 
-
 # ==========================================
 # 12. LOAD AND PROCESS ALL TICKETS
 # ==========================================
@@ -483,7 +499,6 @@ results = []
 for ticket in tickets:
     result = process_ticket(ticket)
     results.append(result)
-
 
 # ==========================================
 # 13. SAFETY CAP VERIFICATION
@@ -508,7 +523,6 @@ safety_result = process_ticket(
     confusing_ticket,
     simulate_safety_cap=True
 )
-
 
 # ==========================================
 # 14. FINAL SUMMARY
