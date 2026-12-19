@@ -1,4 +1,3 @@
-
 import os
 import json
 import time
@@ -8,26 +7,28 @@ from google import genai
 from google.genai import types
 from policy_search import search_policy_docs
 
-# ==========================================
+
+# ============================================================
 # 1. ENVIRONMENT AND GEMINI CONNECTION
-# ==========================================
+# ============================================================
 
 load_dotenv()
 
-api_key = os.getenv("GEMINI_API_KEY")
+api_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
 
 if not api_key:
-    raise ValueError("GEMINI_API_KEY not found. Check your .env file.")
+    raise ValueError("Gemini API key not found. Check your .env file.")
 
 client = genai.Client(api_key=api_key)
 
 MODEL = "gemini-3.1-flash-lite"
 MAX_TOOL_ROUNDS = 5
-MIN_POLICY_SCORE = 0.65
+MIN_POLICY_SCORE = 0.50
 
-# ==========================================
+
+# ============================================================
 # 2. SAMPLE ORDER DATABASE
-# ==========================================
+# ============================================================
 
 orders = {
     "A123": {
@@ -57,9 +58,10 @@ orders = {
     }
 }
 
-# ==========================================
+
+# ============================================================
 # 3. TOOL ONE: ORDER LOOKUP
-# ==========================================
+# ============================================================
 
 def lookup_order_status(order_id: str):
     if order_id in orders:
@@ -67,25 +69,80 @@ def lookup_order_status(order_id: str):
 
     return {"error": "Order not found."}
 
-# ==========================================
+
+# ============================================================
 # 4. TOOL TWO: TICKET CLASSIFICATION
-# ==========================================
+# ============================================================
 
 def classify_ticket_category(text: str):
     text = text.lower()
 
+    account_access_terms = [
+        "login",
+        "log in",
+        "log into",
+        "sign in",
+        "sign into",
+        "password reset",
+        "reset my password",
+        "forgot password",
+        "account access",
+        "can't access my account",
+        "cannot access my account",
+        "unable to access my account",
+        "cannot log in",
+        "can't log in",
+        "unable to log in"
+    ]
+
+    technical_failure_terms = [
+        "crash",
+        "crashes",
+        "crashing",
+        "software bug",
+        "website error",
+        "application error",
+        "not loading",
+        "fails to load",
+        "failed to load",
+        "broken",
+        "technical issue",
+        "website is down",
+        "app is down",
+        "checkout keeps failing",
+        "checkout is broken"
+    ]
+
+    has_account_issue = any(
+        phrase in text for phrase in account_access_terms
+    )
+
+    has_technical_failure = any(
+        phrase in text for phrase in technical_failure_terms
+    )
+
+    if has_account_issue and not has_technical_failure:
+        return "other"
+
     keywords = {
         "billing": [
             "payment", "charged", "charge", "billing",
-            "money", "refund", "invoice", "price"
+            "money", "refund", "invoice", "price",
+            "duplicate payment", "charged twice"
         ],
+
         "shipping": [
             "delivery", "shipping", "package",
             "tracking", "delivered", "dispatch"
         ],
+
         "bug": [
-            "crash", "error", "bug", "login",
-            "website", "application", "password"
+            "crash", "crashes", "crashing", "error",
+            "bug", "not loading", "fails to load",
+            "failed to load", "broken",
+            "technical issue", "website is down",
+            "app is down", "checkout keeps failing",
+            "checkout is broken"
         ]
     }
 
@@ -95,9 +152,10 @@ def classify_ticket_category(text: str):
 
     return "other"
 
-# ==========================================
+
+# ============================================================
 # 5. TOOL THREE: REFUND ELIGIBILITY
-# ==========================================
+# ============================================================
 
 def check_refund_eligibility(order_id: str):
     if order_id not in orders:
@@ -125,9 +183,10 @@ def check_refund_eligibility(order_id: str):
         "reason": f"Order status is {status}. Further review required."
     }
 
-# ==========================================
+
+# ============================================================
 # 6. TOOL FOUR: POLICY DOCUMENT RETRIEVAL
-# ==========================================
+# ============================================================
 
 def retrieve_policy_context(query: str, top_k: int = 3):
     results = search_policy_docs(query, top_k=top_k)
@@ -157,9 +216,10 @@ def retrieve_policy_context(query: str, top_k: int = 3):
         "results": relevant_results
     }
 
-# ==========================================
+
+# ============================================================
 # 7. GEMINI TOOL DECLARATIONS
-# ==========================================
+# ============================================================
 
 lookup_order_tool = {
     "name": "lookup_order_status",
@@ -178,7 +238,12 @@ lookup_order_tool = {
 
 classify_ticket_tool = {
     "name": "classify_ticket_category",
-    "description": "Classify ticket text into billing, shipping, bug or other.",
+    "description": (
+        "Classify ticket text into billing, shipping, bug or other. "
+        "Account login and password-reset requests should normally be "
+        "classified as other unless they describe a specific technical "
+        "malfunction such as a crash or broken feature."
+    ),
     "parameters": {
         "type": "OBJECT",
         "properties": {
@@ -229,9 +294,10 @@ search_policy_tool = {
     }
 }
 
-# ==========================================
+
+# ============================================================
 # 8. AVAILABLE TOOLS
-# ==========================================
+# ============================================================
 
 tools = [
     {
@@ -244,9 +310,10 @@ tools = [
     }
 ]
 
-# ==========================================
+
+# ============================================================
 # 9. TOOL REGISTRY
-# ==========================================
+# ============================================================
 
 available_functions = {
     "lookup_order_status": lookup_order_status,
@@ -255,9 +322,10 @@ available_functions = {
     "search_policy_docs": retrieve_policy_context
 }
 
-# ==========================================
+
+# ============================================================
 # 10. AGENT SYSTEM PROMPT
-# ==========================================
+# ============================================================
 
 SYSTEM_PROMPT = """
 You are TicketPilot, a customer support triage agent.
@@ -280,6 +348,21 @@ TOOL RULES:
   shipping, returns, cancellations, deadlines or company policies.
 - Do not use unrelated tools.
 - Use retrieved policy documents as the source of company policy rules.
+
+CATEGORY CLASSIFICATION RULES:
+
+- Classify payment, charge, invoice and refund complaints as billing.
+- Classify delivery, shipping, package and tracking complaints as shipping.
+- Classify website crashes, application crashes, broken features and
+  actual software errors as bug.
+- Classify general account access, login and password-reset requests
+  as other when no specific technical malfunction is described.
+- Do not classify a ticket as a bug only because it contains the words
+  login, password, website or application.
+- A website or application that crashes, fails to load or has a broken
+  feature should be classified as bug.
+- A customer who cannot sign in after resetting a password should
+  normally be classified as other.
 
 RAG AND POLICY RULES:
 
@@ -305,9 +388,10 @@ SAFETY AND ACCURACY:
 Keep replies concise, professional, empathetic and accurate.
 """
 
-# ==========================================
+
+# ============================================================
 # 11. MULTI-ROUND AGENT
-# ==========================================
+# ============================================================
 
 def process_ticket(ticket, simulate_safety_cap=False):
 
@@ -318,8 +402,8 @@ def process_ticket(ticket, simulate_safety_cap=False):
     ticket_text = (
         f"Subject: {ticket['subject']}\n"
         f"Message: {ticket['body']}\n"
-        f"Customer email: {ticket['customer_email']}\n"
-        f"Order ID: {ticket['order_id']}"
+        f"Customer email: {ticket.get('customer_email', '')}\n"
+        f"Order ID: {ticket.get('order_id', '')}"
     )
 
     conversation = [
@@ -338,14 +422,12 @@ def process_ticket(ticket, simulate_safety_cap=False):
 
         print(f"\n--- Tool round {round_number} ---")
 
-        # Deterministic safety-cap test
         if simulate_safety_cap:
             print("TEST: Confusing ticket keeps requesting another tool.")
             print("Simulated tool request: classify_ticket_category")
             tools_called.append("classify_ticket_category")
             continue
 
-        # Retry temporary Gemini API errors
         response = None
 
         for attempt in range(3):
@@ -359,6 +441,7 @@ def process_ticket(ticket, simulate_safety_cap=False):
                         tools=tools
                     )
                 )
+
                 break
 
             except Exception as error:
@@ -367,15 +450,24 @@ def process_ticket(ticket, simulate_safety_cap=False):
 
                 retryable = any(
                     code in error_text
-                    for code in ["503", "500", "502", "504"]
+                    for code in [
+                        "503",
+                        "500",
+                        "502",
+                        "504",
+                        "429",
+                        "resource_exhausted",
+                        "rate limit",
+                        "quota"
+                    ]
                 )
 
                 if retryable and attempt < 2:
 
-                    wait_time = 2 ** (attempt + 1)
+                    wait_time = 10 * (attempt + 1)
 
                     print(
-                        f"Temporary Gemini error. "
+                        f"Temporary Gemini API or quota error. "
                         f"Retrying in {wait_time} seconds..."
                     )
 
@@ -387,8 +479,10 @@ def process_ticket(ticket, simulate_safety_cap=False):
 
                     final_reply = (
                         "Unable to process this ticket "
-                        "because of an API error."
+                        "because of a temporary API error. "
+                        "Please try again later."
                     )
+
                     break
 
         if response is None:
@@ -396,12 +490,12 @@ def process_ticket(ticket, simulate_safety_cap=False):
 
         function_calls = response.function_calls
 
-        # Gemini has finished calling tools
         if not function_calls:
+
             final_reply = response.text or "No final reply was generated."
+
             break
 
-        # Preserve Gemini's function-call response
         conversation.append(response.candidates[0].content)
 
         function_responses = []
@@ -415,13 +509,16 @@ def process_ticket(ticket, simulate_safety_cap=False):
             print("ARGUMENTS:", arguments)
 
             if function_name not in available_functions:
+
                 result = {"error": "Unknown tool requested."}
 
             else:
+
                 try:
                     result = available_functions[function_name](**arguments)
 
                 except Exception as error:
+
                     result = {"error": str(error)}
 
             print("TOOL RESULT:", result)
@@ -432,8 +529,11 @@ def process_ticket(ticket, simulate_safety_cap=False):
                 category = result
 
             if function_name == "search_policy_docs":
+
                 if isinstance(result, dict) and result.get("found"):
+
                     for item in result.get("results", []):
+
                         source = item.get("source")
 
                         if source:
@@ -446,7 +546,6 @@ def process_ticket(ticket, simulate_safety_cap=False):
                 )
             )
 
-        # Send tool results back to Gemini
         conversation.append(
             types.Content(
                 role="user",
@@ -455,17 +554,17 @@ def process_ticket(ticket, simulate_safety_cap=False):
         )
 
     else:
+
         print("\nWARNING: Maximum tool-call rounds reached!")
 
         final_reply = (
             "Triage stopped because the maximum tool-call limit was reached."
         )
 
-    # Remove duplicate source filenames
     policy_sources = sorted(set(policy_sources))
 
-    # Add explicit source citations to the final response
     if policy_sources and final_reply:
+
         final_reply += (
             "\n\nPolicy sources: "
             + ", ".join(policy_sources)
@@ -484,67 +583,72 @@ def process_ticket(ticket, simulate_safety_cap=False):
         "reply": final_reply
     }
 
-# ==========================================
+
+# ============================================================
 # 12. LOAD AND PROCESS ALL TICKETS
-# ==========================================
+# ============================================================
 
-with open("tickets.json", "r", encoding="utf-8") as file:
-    tickets = json.load(file)
+if __name__ == "__main__":
 
-print("\nTICKETPILOT - WEEK 3 RAG POLICY AGENT")
-print("TOTAL SAMPLE TICKETS:", len(tickets))
+    with open("tickets.json", "r", encoding="utf-8") as file:
+        tickets = json.load(file)
 
-results = []
+    print("\nTICKETPILOT - WEEK 4 AI SUPPORT AGENT")
+    print("TOTAL SAMPLE TICKETS:", len(tickets))
 
-for ticket in tickets:
-    result = process_ticket(ticket)
-    results.append(result)
+    results = []
 
-# ==========================================
-# 13. SAFETY CAP VERIFICATION
-# ==========================================
+    for ticket in tickets:
 
-print("\n" + "=" * 60)
-print("SAFETY CAP TEST")
-print("=" * 60)
+        result = process_ticket(ticket)
 
-confusing_ticket = {
-    "id": "T013",
-    "subject": "Confusing test ticket",
-    "body": (
-        "This deliberately confusing test keeps requesting "
-        "another tool and must not run forever."
-    ),
-    "customer_email": "test@example.com",
-    "order_id": ""
-}
+        results.append(result)
 
-safety_result = process_ticket(
-    confusing_ticket,
-    simulate_safety_cap=True
-)
+    # ========================================================
+    # 13. SAFETY CAP VERIFICATION
+    # ========================================================
 
-# ==========================================
-# 14. FINAL SUMMARY
-# ==========================================
+    print("\n" + "=" * 60)
+    print("SAFETY CAP TEST")
+    print("=" * 60)
 
-total_tool_calls = sum(
-    len(result["tools_called"]) for result in results
-)
+    confusing_ticket = {
+        "id": "T013",
+        "subject": "Confusing test ticket",
+        "body": (
+            "This deliberately confusing test keeps requesting "
+            "another tool and must not run forever."
+        ),
+        "customer_email": "test@example.com",
+        "order_id": ""
+    }
 
-total_policy_retrievals = sum(
-    result["tools_called"].count("search_policy_docs")
-    for result in results
-)
+    safety_result = process_ticket(
+        confusing_ticket,
+        simulate_safety_cap=True
+    )
 
-print("\n" + "=" * 60)
-print("TICKETPILOT PROCESSING COMPLETE")
-print("=" * 60)
+    # ========================================================
+    # 14. FINAL SUMMARY
+    # ========================================================
 
-print("TICKETS PROCESSED:", len(results))
-print("TOTAL TOOL CALLS:", total_tool_calls)
-print("POLICY RETRIEVAL CALLS:", total_policy_retrievals)
-print("SAFETY CAP:", MAX_TOOL_ROUNDS)
-print("SAFETY TEST:", safety_result["reply"])
+    total_tool_calls = sum(
+        len(result["tools_called"]) for result in results
+    )
 
-print("\nALL TICKETS HAVE BEEN PROCESSED.")
+    total_policy_retrievals = sum(
+        result["tools_called"].count("search_policy_docs")
+        for result in results
+    )
+
+    print("\n" + "=" * 60)
+    print("TICKETPILOT PROCESSING COMPLETE")
+    print("=" * 60)
+
+    print("TICKETS PROCESSED:", len(results))
+    print("TOTAL TOOL CALLS:", total_tool_calls)
+    print("POLICY RETRIEVAL CALLS:", total_policy_retrievals)
+    print("SAFETY CAP:", MAX_TOOL_ROUNDS)
+    print("SAFETY TEST:", safety_result["reply"])
+
+    print("\nALL TICKETS HAVE BEEN PROCESSED.")

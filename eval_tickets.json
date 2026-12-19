@@ -1,0 +1,93 @@
+
+[
+  {
+    "id": "EVAL-001",
+    "subject": "I was charged twice for my order",
+    "body": "I noticed two payments for the same order. Please help me resolve this.",
+    "customer_email": "customer1@example.com",
+    "order_id": "A123",
+    "expected_category": "billing",
+    "expected_policy_topics": []
+  },
+  {
+    "id": "EVAL-002",
+    "subject": "Where is my package?",
+    "body": "My order has not arrived yet. Please provide an update.",
+    "customer_email": "customer2@example.com",
+    "order_id": "A125",
+    "expected_category": "shipping",
+    "expected_policy_topics": []
+  },
+  {
+    "id": "EVAL-003",
+    "subject": "Refund for cancelled order",
+    "body": "My cancelled order has not been refunded. I want to know the refund policy.",
+    "customer_email": "customer3@example.com",
+    "order_id": "A126",
+    "expected_category": "billing",
+    "expected_policy_topics": ["refund_policy.txt", "cancellation_policy.txt"]
+  },
+  {
+    "id": "EVAL-004",
+    "subject": "I want to return a product",
+    "body": "The product I received is not what I expected. Please explain your return policy.",
+    "customer_email": "customer4@example.com",
+    "order_id": "A124",
+    "expected_category": "other",
+    "expected_policy_topics": ["return_policy.txt"]
+  },
+  {
+    "id": "EVAL-005",
+    "subject": "The website keeps crashing",
+    "body": "I cannot complete my purchase because the website crashes whenever I click checkout.",
+    "customer_email": "customer5@example.com",
+    "order_id": "",
+    "expected_category": "bug",
+    "expected_policy_topics": []
+  },
+  {
+    "id": "EVAL-006",
+    "subject": "How long does delivery take?",
+    "body": "Please explain your shipping and delivery policy.",
+    "customer_email": "customer6@example.com",
+    "order_id": "",
+    "expected_category": "shipping",
+    "expected_policy_topics": ["shipping_policy.txt"]
+  },
+  {
+    "id": "EVAL-007",
+    "subject": "I want to cancel my order",
+    "body": "Please tell me your cancellation policy and how I can cancel my order.",
+    "customer_email": "customer7@example.com",
+    "order_id": "A125",
+    "expected_category": "other",
+    "expected_policy_topics": ["cancellation_policy.txt"]
+  },
+  {
+    "id": "EVAL-008",
+    "subject": "Payment failed",
+    "body": "My payment failed but money was deducted from my bank account.",
+    "customer_email": "customer8@example.com",
+    "order_id": "A123",
+    "expected_category": "billing",
+    "expected_policy_topics": []
+  },
+  {
+    "id": "EVAL-009",
+    "subject": "My account is not working",
+    "body": "I cannot log into my account even after resetting my password.",
+    "customer_email": "customer9@example.com",
+    "order_id": "",
+    "expected_category": "other",
+    "expected_policy_topics": []
+  },
+  {
+    "id": "EVAL-010",
+    "subject": "Refund processing time",
+    "body": "I want to know how long approved refunds take to arrive. Please check the refund policy.",
+    "customer_email": "customer10@example.com",
+    "order_id": "A124",
+    "expected_category": "billing",
+    "expected_policy_topics": ["refund_policy.txt"]
+  }
+]

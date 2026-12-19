@@ -1,0 +1,5 @@
+{"ticket_id": "W4-001", "category": "billing", "tools_called": ["classify_ticket_category", "lookup_order_status", "check_refund_eligibility", "search_policy_docs"], "timestamp": "2026-12-19T09:04:07.397132+00:00"}
+{"ticket_id": "W4-001", "category": "billing", "tools_called": ["classify_ticket_category", "lookup_order_status", "check_refund_eligibility", "search_policy_docs"], "timestamp": "2026-12-19T09:14:17.340404+00:00"}
+{"ticket_id": "LOG-TEST-001", "category": "shipping", "tools_called": ["classify_ticket_category", "lookup_order_status"], "timestamp": "2026-12-19T10:39:30.887861+00:00"}
+{"ticket_id": "GUARD-TEST-001", "category": "billing", "tools_called": ["classify_ticket_category", "search_policy_docs"], "timestamp": "2026-12-19T10:47:21.077057+00:00"}
+{"ticket_id": "GUARD-TEST-002", "category": "billing", "tools_called": [], "timestamp": "2026-12-19T10:49:49.290691+00:00"}
